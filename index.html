@@ -31,16 +31,18 @@ p{color:var(--mut)}
 <div class="row"><button class="primary" id="start">Start camera</button><button id="flip">Flip camera</button></div>
 <div class="row"><button id="reset">Reset count</button><button id="sound">Voice: on</button><label class="btn">Use a video<input type="file" id="file" accept="video/*"></label></div>
 <p>Put your device on the floor about 6 to 8 feet away, <b>side on</b>, so your head, arms and hips are in frame. Start with arms straight. Video is processed on your device and isn't uploaded.</p>
+<p id="info" style="overflow-wrap:anywhere"></p>
 </main>
 <video id="vid" playsinline muted style="display:none"></video>
 <script src="pose.js"></script>
-<script src="counter.js"></script>
+<script src="counter.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id);
 const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d'),counter=createCounter();
 let pose,stream,running=false,facing='user',voice=true,run=0,url;
 const say=m=>$('msg').textContent=m;
 const show=()=>$('num').textContent=counter.count;
+const report=()=>$('info').textContent='Test details: '+counter.report();
 function speak(t){if(voice&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));}}
 function mirrored(){return facing==='user'&&!!stream}
 function onResults(r){
@@ -70,7 +72,7 @@ function stop(){
 }
 async function loop(id){
   if(id!==run||!running)return;
-  if(vid.ended){running=false;say('Video done: '+counter.count+' pushups');return;}
+  if(vid.ended){running=false;say('Video done: '+counter.count+' pushups');report();return;}
   if(vid.readyState>=2){try{await pose.send({image:vid});}catch(e){stop();say('Tracking failed. Reload the page and try again.');return;}}
   requestAnimationFrame(()=>loop(id));
 }
@@ -93,13 +95,13 @@ function startCamera(){
     try{await navigator.wakeLock.request('screen');}catch(e){}
   });
 }
-$('start').onclick=()=>{if(stream){stop();say('Stopped at '+counter.count);}else startCamera();};
+$('start').onclick=()=>{if(stream){stop();say('Stopped at '+counter.count);report();}else startCamera();};
 $('flip').onclick=()=>{facing=facing==='user'?'environment':'user';if(stream)startCamera();else say(facing==='user'?'Front camera selected':'Back camera selected');};
-$('reset').onclick=()=>{counter.reset();show();};
+$('reset').onclick=()=>{counter.reset();show();$('info').textContent='';};
 $('sound').onclick=()=>{voice=!voice;$('sound').textContent='Voice: '+(voice?'on':'off');};
 $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
-  counter.reset();show();
+  counter.reset();show();$('info').textContent='';
   begin(async()=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);vid.src=url;});
   e.target.value='';
 };
