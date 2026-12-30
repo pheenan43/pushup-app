@@ -2,41 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0a">
 <title>Pushup Counter</title>
 <meta name="claude:search" content="A camera pushup counter. Prop up your phone or laptop side on, press Start, and it tracks your arms and counts each rep out loud. Also counts from a recorded video.">
 <style>
-:root{--bg:#f4f5f2;--fg:#14170f;--mut:#5c6354;--card:#fff;--acc:#3f7d20;--on:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#0f120c;--fg:#eef2e8;--mut:#a2aa98;--card:#1a1f15;--acc:#9be15d;--on:#10140b}}
+:root{color-scheme:dark;--bg:#0b0d0a;--card:#161a13;--line:#2a3024;--fg:#f3f6ee;--mut:#a3ab98;--acc:#a6f05f;--on:#10160a;--stop:#ff6b57}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
-main{max-width:640px;margin:auto;padding:16px}
-h1{font-size:20px;margin:0 0 10px}
-.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
-canvas{width:100%;height:100%;object-fit:contain;display:block}
-.num{position:absolute;top:4px;left:14px;font:800 84px/1 system-ui;color:#fff;text-shadow:0 2px 10px #000;font-variant-numeric:tabular-nums}
-.msg{position:absolute;bottom:0;left:0;right:0;padding:10px;text-align:center;background:#000a;color:#fff;font-weight:600}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-button,label.btn{flex:1;min-width:120px;padding:13px;border-radius:10px;border:1px solid var(--mut);background:var(--card);color:var(--fg);font:600 16px system-ui;text-align:center;cursor:pointer}
-button.primary{background:var(--acc);border-color:var(--acc);color:var(--on)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:17px;font-weight:700;margin:0 0 12px}
+h2{font-size:20px;margin:32px 0 12px}
+p{color:var(--mut);margin:0}
+.stage{position:relative;background:var(--card);border-radius:28px;overflow:hidden;aspect-ratio:1;max-height:72vh;max-height:72svh;width:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.pulse{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 10px var(--acc);opacity:0;pointer-events:none}
+.num{position:absolute;top:14px;left:0;right:0;text-align:center;font-weight:800;font-size:clamp(130px,42vw,230px);line-height:.95;letter-spacing:-.04em;color:#fff;text-shadow:0 2px 18px #000a;font-variant-numeric:tabular-nums;pointer-events:none}
+.msg{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);padding:10px 18px;border-radius:22px;text-align:center;background:#000b;color:#fff;font-weight:600;font-size:18px}
+button,label.btn{font:600 14px system-ui;color:var(--fg);background:none;border:0;cursor:pointer;touch-action:manipulation}
+.bar{display:grid;grid-template-columns:1fr 1fr 96px 1fr 1fr;align-items:center;gap:4px;margin:18px 0 22px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;min-height:60px;border-radius:16px;font-size:13px!important;color:var(--mut)!important}
+.tool svg{width:26px;height:26px;fill:none;stroke:var(--fg);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tool.off svg .wave{display:none}
+.tool:not(.off) svg .mute{display:none}
+#start{width:96px;height:96px;border-radius:50%;background:var(--acc);color:var(--on);font-size:20px;font-weight:800}
+#start.on{background:var(--stop)}
+button:active,label.btn:active{opacity:.7}
+button:focus-visible,summary:focus-visible,label.btn:focus-within{outline:3px solid var(--acc);outline-offset:3px}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-p{color:var(--mut)}
-h2{font-size:18px;margin:24px 0 4px}
-ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--mut)}
-li span{flex:1}
-li button{flex:none;min-width:88px;padding:10px;font-size:14px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+details{background:var(--card);border-radius:18px;margin-top:10px}
+summary{padding:14px 18px;font-weight:600;cursor:pointer}
+details p{padding:0 18px 16px;overflow-wrap:anywhere}
+#warn{color:var(--stop);margin-top:12px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:18px;padding:12px 8px 12px 18px}
+li b{flex:1;font-weight:600;font-size:15px}
+li b strong{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+li time{color:var(--mut);font-size:14px;text-align:right}
+li button{padding:12px 10px;min-width:66px;color:var(--mut)}
 </style>
 </head>
 <body>
 <main>
 <h1>Pushup Counter</h1>
-<div class="stage"><canvas id="cv" width="640" height="480"></canvas><div class="num" id="num">0</div><div class="msg" id="msg" role="status">Press Start camera</div></div>
-<div class="row"><button class="primary" id="start">Start camera</button><button id="flip">Flip camera</button></div>
-<div class="row"><button id="reset">Reset count</button><button id="sound">Voice: on</button><label class="btn">Use a video<input type="file" id="file" accept="video/*"></label></div>
-<p>Put your device on the floor about 6 to 8 feet away, <b>side on</b>, so your head, arms and hips are in frame. Start with arms straight. Video is processed on your device and isn't uploaded.</p>
-<p id="info" style="overflow-wrap:anywhere"></p>
+<div class="stage" id="stage"><canvas id="cv" width="640" height="640"></canvas><div class="pulse" id="pulse"></div><div class="num" id="num">0</div><div class="msg" id="msg" role="status">Prop up your phone, then tap Start</div></div>
+<div class="bar">
+<button class="tool" id="flip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5"/></svg>Flip</button>
+<button class="tool" id="sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path class="wave" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>Voice</button>
+<button id="start">Start</button>
+<button class="tool" id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5"/></svg>Reset</button>
+<label class="btn tool"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3.5v9L15 13"/></svg>Video<input type="file" id="file" accept="video/*"></label>
+</div>
+<p id="warn" role="alert" hidden></p>
+<details><summary>How to set up</summary><p>Put your phone on the floor 6 to 8 feet away, side-on, so your head, arms and hips are in frame. Start with your arms straight. Video is processed on your device and isn't uploaded.</p></details>
+<details id="infoBox" hidden><summary>Test details</summary><p id="info"></p></details>
 <h2>History</h2>
 <p id="empty">Your camera sets will show up here. They're saved only in this browser.</p>
 <ul id="sets"></ul>
@@ -53,21 +72,30 @@ const saved=createHistory(()=>localStorage);
 let current=null; // the camera set being counted; videos aren't saved
 const say=m=>$('msg').textContent=m;
 const show=()=>$('num').textContent=counter.count;
-const report=()=>$('info').textContent='Test details: '+counter.report();
+const report=()=>{$('info').textContent=counter.report();$('infoBox').hidden=false;};
+const setStart=on=>{$('start').textContent=on?'Stop':'Start';$('start').classList.toggle('on',on);};
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+function celebrate(){
+  if(calm.matches||!$('num').animate)return;
+  $('num').animate([{transform:'scale(1.22)',color:'#a6f05f'},{transform:'scale(1)',color:'#fff'}],{duration:380,easing:'cubic-bezier(.2,.8,.3,1)'});
+  $('pulse').animate([{opacity:1},{opacity:0}],{duration:600,easing:'ease-out'});
+}
 function saveRep(){
   if(!stream)return;
   if(!current)current={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),at:Date.now()};
   current.reps=counter.count;
-  if(!saved.save(current))$('info').textContent="Couldn't save this set. Private browsing or full storage can cause that.";
+  const ok=saved.save(current);$('warn').hidden=ok;
+  if(!ok)$('warn').textContent="Couldn't save this set. Private browsing or full storage can cause that.";
   showHistory();
 }
-function newSet(){current=null;counter.reset();show();$('info').textContent='';}
+function newSet(){current=null;counter.reset();show();$('info').textContent='';$('infoBox').hidden=true;}
 function showHistory(){
   const sets=saved.all();
   $('empty').hidden=sets.length>0;
   $('sets').replaceChildren(...sets.map(s=>{
-    const li=document.createElement('li'),reps=document.createElement('b'),when=document.createElement('span'),del=document.createElement('button');
-    reps.textContent=s.reps+(s.reps===1?' pushup':' pushups');
+    const li=document.createElement('li'),reps=document.createElement('b'),when=document.createElement('time'),del=document.createElement('button');
+    const n=document.createElement('strong');n.textContent=s.reps;
+    reps.append(n,s.reps===1?' pushup':' pushups');
     when.textContent=new Date(s.at).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
     del.textContent='Delete';
     del.onclick=()=>{
@@ -82,6 +110,7 @@ function mirrored(){return facing==='user'&&!!stream}
 function onResults(r){
   if(!running)return;
   const w=cv.width=r.image.width,h=cv.height=r.image.height;
+  $('stage').style.aspectRatio=w+'/'+h;
   ctx.save();if(mirrored()){ctx.translate(w,0);ctx.scale(-1,1);}
   ctx.drawImage(r.image,0,0,w,h);
   const lm=r.poseLandmarks, out=counter.update(lm,w,h,vid.srcObject?performance.now():vid.currentTime*1000);
@@ -90,7 +119,7 @@ function onResults(r){
     [d.w,d.e,d.s,d.h,d.k].forEach((i,n)=>ctx[n?'lineTo':'moveTo'](lm[i].x*w,lm[i].y*h));ctx.stroke();
   }
   ctx.restore();
-  say(out.msg);show();if(out.counted){saveRep();speak(String(counter.count));}
+  say(out.msg);show();if(out.counted){saveRep();celebrate();speak(String(counter.count));}
 }
 async function load(){
   if(pose)return;
@@ -102,7 +131,7 @@ async function load(){
 function stop(){
   running=false;run++;vid.pause();
   if(stream)stream.getTracks().forEach(t=>t.stop());
-  stream=null;vid.srcObject=null;$('start').textContent='Start camera';
+  stream=null;vid.srcObject=null;setStart(false);
 }
 async function loop(id){
   if(id!==run||!running)return;
@@ -125,14 +154,14 @@ function startCamera(){
   speak('Ready');
   begin(async()=>{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false});
-    stream=s;vid.srcObject=s;$('start').textContent='Stop';
+    stream=s;vid.srcObject=s;setStart(true);
     try{await navigator.wakeLock.request('screen');}catch(e){}
   });
 }
 $('start').onclick=()=>{if(stream){stop();say('Stopped at '+counter.count);report();}else{newSet();startCamera();}};
 $('flip').onclick=()=>{facing=facing==='user'?'environment':'user';if(stream)startCamera();else say(facing==='user'?'Front camera selected':'Back camera selected');};
 $('reset').onclick=newSet;
-$('sound').onclick=()=>{voice=!voice;$('sound').textContent='Voice: '+(voice?'on':'off');};
+$('sound').onclick=()=>{voice=!voice;$('sound').classList.toggle('off',!voice);$('sound').setAttribute('aria-pressed',voice);};
 $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   newSet();
