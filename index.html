@@ -21,6 +21,11 @@ button,label.btn{flex:1;min-width:120px;padding:13px;border-radius:10px;border:1
 button.primary{background:var(--acc);border-color:var(--acc);color:var(--on)}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 p{color:var(--mut)}
+h2{font-size:18px;margin:24px 0 4px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--mut)}
+li span{flex:1}
+li button{flex:none;min-width:88px;padding:10px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -32,17 +37,46 @@ p{color:var(--mut)}
 <div class="row"><button id="reset">Reset count</button><button id="sound">Voice: on</button><label class="btn">Use a video<input type="file" id="file" accept="video/*"></label></div>
 <p>Put your device on the floor about 6 to 8 feet away, <b>side on</b>, so your head, arms and hips are in frame. Start with arms straight. Video is processed on your device and isn't uploaded.</p>
 <p id="info" style="overflow-wrap:anywhere"></p>
+<h2>History</h2>
+<p id="empty">Your camera sets will show up here. They're saved only in this browser.</p>
+<ul id="sets"></ul>
 </main>
 <video id="vid" playsinline muted style="display:none"></video>
 <script src="pose.js"></script>
 <script src="counter.js?v=3"></script>
+<script src="history.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d'),counter=createCounter();
 let pose,stream,running=false,facing='user',voice=true,run=0,url;
+const saved=createHistory(()=>localStorage);
+let current=null; // the camera set being counted; videos aren't saved
 const say=m=>$('msg').textContent=m;
 const show=()=>$('num').textContent=counter.count;
 const report=()=>$('info').textContent='Test details: '+counter.report();
+function saveRep(){
+  if(!stream)return;
+  if(!current)current={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),at:Date.now()};
+  current.reps=counter.count;
+  if(!saved.save(current))$('info').textContent="Couldn't save this set. Private browsing or full storage can cause that.";
+  showHistory();
+}
+function newSet(){current=null;counter.reset();show();$('info').textContent='';}
+function showHistory(){
+  const sets=saved.all();
+  $('empty').hidden=sets.length>0;
+  $('sets').replaceChildren(...sets.map(s=>{
+    const li=document.createElement('li'),reps=document.createElement('b'),when=document.createElement('span'),del=document.createElement('button');
+    reps.textContent=s.reps+(s.reps===1?' pushup':' pushups');
+    when.textContent=new Date(s.at).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    del.textContent='Delete';
+    del.onclick=()=>{
+      if(del.textContent==='Delete'){del.textContent='Sure?';setTimeout(()=>del.textContent='Delete',3000);return;}
+      saved.remove(s.id);if(current&&current.id===s.id)newSet();showHistory();
+    };
+    li.append(reps,when,del);return li;
+  }));
+}
 function speak(t){if(voice&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));}}
 function mirrored(){return facing==='user'&&!!stream}
 function onResults(r){
@@ -56,7 +90,7 @@ function onResults(r){
     [d.w,d.e,d.s,d.h,d.k].forEach((i,n)=>ctx[n?'lineTo':'moveTo'](lm[i].x*w,lm[i].y*h));ctx.stroke();
   }
   ctx.restore();
-  say(out.msg);show();if(out.counted)speak(String(counter.count));
+  say(out.msg);show();if(out.counted){saveRep();speak(String(counter.count));}
 }
 async function load(){
   if(pose)return;
@@ -95,16 +129,17 @@ function startCamera(){
     try{await navigator.wakeLock.request('screen');}catch(e){}
   });
 }
-$('start').onclick=()=>{if(stream){stop();say('Stopped at '+counter.count);report();}else startCamera();};
+$('start').onclick=()=>{if(stream){stop();say('Stopped at '+counter.count);report();}else{newSet();startCamera();}};
 $('flip').onclick=()=>{facing=facing==='user'?'environment':'user';if(stream)startCamera();else say(facing==='user'?'Front camera selected':'Back camera selected');};
-$('reset').onclick=()=>{counter.reset();show();$('info').textContent='';};
+$('reset').onclick=newSet;
 $('sound').onclick=()=>{voice=!voice;$('sound').textContent='Voice: '+(voice?'on':'off');};
 $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
-  counter.reset();show();$('info').textContent='';
+  newSet();
   begin(async()=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);vid.src=url;});
   e.target.value='';
 };
+showHistory();
 </script>
 </body>
 </html>
