@@ -34,9 +34,27 @@ details{background:var(--card);border-radius:18px;margin-top:10px}
 summary{padding:14px 18px;font-weight:600;cursor:pointer}
 details p{padding:0 18px 16px;overflow-wrap:anywhere}
 #warn{color:var(--stop);margin-top:12px}
+.chip{position:absolute;z-index:1;top:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 28px);padding:6px 14px;border-radius:16px;background:#000b;color:#fff;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.playing .num{top:46px;font-size:clamp(110px,34vw,190px)}
+.golf{background:var(--card);border-radius:22px;padding:18px;margin-top:10px}
+.golf h2{margin:0 0 4px}
+.pars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.pars button{padding:13px 0;border-radius:14px;background:var(--bg);font-size:16px}
+.pars button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.player{display:grid;grid-template-columns:minmax(0,1fr) 84px 44px;gap:8px;align-items:center;margin-bottom:10px}
+.player input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:16px system-ui}
+.player small{grid-column:1/-1;color:var(--mut);font-size:14px}
+.player button{height:44px;font-size:22px;color:var(--mut)}
+#addPlayer{padding:10px 0;color:var(--acc)}
+#tee{display:block;width:100%;padding:16px;margin-top:8px;border-radius:16px;background:var(--acc);color:var(--on);font-size:18px;font-weight:800}
+#tee.on{background:var(--bg);color:var(--fg)}
+#card{margin-top:16px}
+#card div{padding:12px 0;border-top:1px solid var(--line)}
+#card b{display:block;font-size:20px}
+button:disabled,.disabled{opacity:.35;pointer-events:none}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 li{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:18px;padding:12px 8px 12px 18px}
-li b{flex:1;font-weight:600;font-size:15px}
+li b{flex:1;white-space:nowrap;font-weight:600;font-size:15px}
 li b strong{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 li time{color:var(--mut);font-size:14px;text-align:right}
 li button{padding:12px 10px;min-width:66px;color:var(--mut)}
@@ -45,7 +63,7 @@ li button{padding:12px 10px;min-width:66px;color:var(--mut)}
 <body>
 <main>
 <h1>Pushup Counter</h1>
-<div class="stage" id="stage"><canvas id="cv" width="640" height="640"></canvas><div class="pulse" id="pulse"></div><div class="num" id="num">0</div><div class="msg" id="msg" role="status">Prop up your phone, then tap Start</div></div>
+<div class="stage" id="stage"><canvas id="cv" width="640" height="640"></canvas><div class="pulse" id="pulse"></div><div class="chip" id="chip" hidden></div><div class="num" id="num">0</div><div class="msg" id="msg" role="status">Prop up your phone, then tap Start</div></div>
 <div class="bar">
 <button class="tool" id="flip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4.5L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.5L4 15M4 20v-5h5"/></svg>Flip</button>
 <button class="tool" id="sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path class="wave" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>Voice</button>
@@ -54,6 +72,17 @@ li button{padding:12px 10px;min-width:66px;color:var(--mut)}
 <label class="btn tool"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 11l6-3.5v9L15 13"/></svg>Video<input type="file" id="file" accept="video/*"></label>
 </div>
 <p id="warn" role="alert" hidden></p>
+<section class="golf">
+<h2>Play a hole</h2>
+<p>Finish the distance in as few sets as you can. Each set is one stroke.</p>
+<div id="setup">
+<div class="pars" id="pars"><button data-par="3">Par 3</button><button data-par="4">Par 4</button><button data-par="5">Par 5</button></div>
+<div id="players"></div>
+<button id="addPlayer">+ Add a player</button>
+</div>
+<button id="tee">Tee off</button>
+<div id="card" hidden></div>
+</section>
 <details><summary>How to set up</summary><p>Put your phone on the floor 6 to 8 feet away, side-on, so your head, arms and hips are in frame. Start with your arms straight. Video is processed on your device and isn't uploaded.</p></details>
 <details id="infoBox" hidden><summary>Test details</summary><p id="info"></p></details>
 <h2>History</h2>
@@ -64,6 +93,7 @@ li button{padding:12px 10px;min-width:66px;color:var(--mut)}
 <script src="pose.js"></script>
 <script src="counter.js?v=3"></script>
 <script src="history.js?v=1"></script>
+<script src="golf.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d'),counter=createCounter();
@@ -71,7 +101,8 @@ let pose,stream,running=false,facing='user',voice=true,run=0,url;
 const saved=createHistory(()=>localStorage);
 let current=null; // the camera set being counted; videos aren't saved
 const say=m=>$('msg').textContent=m;
-const show=()=>$('num').textContent=counter.count;
+let hole=null; // the golf hole being played, if any
+const show=()=>$('num').textContent=hole?hole.players[hole.turn].left:counter.count;
 const report=()=>{$('info').textContent=counter.report();$('infoBox').hidden=false;};
 const setStart=on=>{$('start').textContent=on?'Stop':'Start';$('start').classList.toggle('on',on);};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
@@ -80,10 +111,10 @@ function celebrate(){
   $('num').animate([{transform:'scale(1.22)',color:'#a6f05f'},{transform:'scale(1)',color:'#fff'}],{duration:380,easing:'cubic-bezier(.2,.8,.3,1)'});
   $('pulse').animate([{opacity:1},{opacity:0}],{duration:600,easing:'ease-out'});
 }
-function saveRep(){
+function saveRep(reps=counter.count){
   if(!stream)return;
   if(!current)current={id:Date.now()+'-'+Math.random().toString(36).slice(2,8),at:Date.now()};
-  current.reps=counter.count;
+  current.reps=reps;
   const ok=saved.save(current);$('warn').hidden=ok;
   if(!ok)$('warn').textContent="Couldn't save this set. Private browsing or full storage can cause that.";
   showHistory();
@@ -96,7 +127,7 @@ function showHistory(){
     const li=document.createElement('li'),reps=document.createElement('b'),when=document.createElement('time'),del=document.createElement('button');
     const n=document.createElement('strong');n.textContent=s.reps;
     reps.append(n,s.reps===1?' pushup':' pushups');
-    when.textContent=new Date(s.at).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    when.textContent=new Date(s.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
     del.textContent='Delete';
     del.onclick=()=>{
       if(del.textContent==='Delete'){del.textContent='Sure?';setTimeout(()=>del.textContent='Delete',3000);return;}
@@ -119,7 +150,9 @@ function onResults(r){
     [d.w,d.e,d.s,d.h,d.k].forEach((i,n)=>ctx[n?'lineTo':'moveTo'](lm[i].x*w,lm[i].y*h));ctx.stroke();
   }
   ctx.restore();
-  say(out.msg);show();if(out.counted){saveRep();celebrate();speak(String(counter.count));}
+  say(out.msg);
+  if(hole){playFrame(out);return;}
+  show();if(out.counted){saveRep();celebrate();speak(String(counter.count));}
 }
 async function load(){
   if(pose)return;
@@ -153,12 +186,13 @@ async function begin(setup){
 function startCamera(){
   speak('Ready');
   begin(async()=>{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false});
+    const id=run,s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false});
+    if(id!==run){s.getTracks().forEach(t=>t.stop());return;} // stopped while the camera was starting
     stream=s;vid.srcObject=s;setStart(true);
     try{await navigator.wakeLock.request('screen');}catch(e){}
   });
 }
-$('start').onclick=()=>{if(stream){stop();say('Stopped at '+counter.count);report();}else{newSet();startCamera();}};
+$('start').onclick=()=>{if(hole){if(stream)quitHole();else startCamera();}else if(stream){stop();say('Stopped at '+counter.count);report();}else{newSet();startCamera();}};
 $('flip').onclick=()=>{facing=facing==='user'?'environment':'user';if(stream)startCamera();else say(facing==='user'?'Front camera selected':'Back camera selected');};
 $('reset').onclick=newSet;
 $('sound').onclick=()=>{voice=!voice;$('sound').classList.toggle('off',!voice);$('sound').setAttribute('aria-pressed',voice);};
@@ -168,6 +202,86 @@ $('file').onchange=e=>{
   begin(async()=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);vid.src=url;});
   e.target.value='';
 };
+// ---- Golf ----
+const GOLF_KEY='pushup-app:golf-setup:v1';
+const bestSaved=()=>Math.max(0,...saved.all().map(s=>s.reps));
+let setup={par:3,players:[{name:'You',best:bestSaved()||10}]};
+try{const v=JSON.parse(localStorage.getItem(GOLF_KEY));if(v&&v.players.length&&[3,4,5].includes(v.par))setup=v;}catch(e){}
+setup.players[0].best=Math.max(setup.players[0].best,bestSaved());
+const keepSetup=()=>{try{localStorage.setItem(GOLF_KEY,JSON.stringify(setup));}catch(e){}};
+const validBest=n=>Number.isInteger(n)&&n>=1&&n<=500;
+function showSetup(){
+  document.querySelectorAll('#pars button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.par===setup.par));
+  $('players').replaceChildren(...setup.players.map((p,i)=>{
+    const row=document.createElement('div'),name=document.createElement('input'),best=document.createElement('input'),del=document.createElement('button'),note=document.createElement('small');
+    row.className='player';
+    name.value=p.name;name.maxLength=14;name.setAttribute('aria-label','Player name');
+    best.value=p.best||'';best.type='number';best.inputMode='numeric';best.min=1;best.max=500;best.setAttribute('aria-label','Best set');
+    const describe=()=>note.textContent=validBest(p.best)?'Best set '+p.best+'. This hole: '+holeDistance(setup.par,p.best)+' pushups':'Enter the most pushups they can do in one set';
+    name.oninput=()=>{p.name=name.value;keepSetup();};
+    best.oninput=()=>{p.best=Number(best.value);describe();keepSetup();};
+    del.textContent='×';del.setAttribute('aria-label','Remove player');
+    if(!i)del.style.visibility='hidden';
+    del.onclick=()=>{setup.players.splice(i,1);keepSetup();showSetup();};
+    describe();row.append(name,best,del,note);return row;
+  }));
+  $('addPlayer').hidden=setup.players.length>=8;
+}
+document.querySelectorAll('#pars button').forEach(b=>b.onclick=()=>{setup.par=+b.dataset.par;keepSetup();showSetup();});
+$('addPlayer').onclick=()=>{setup.players.push({name:'Player '+(setup.players.length+1),best:0});keepSetup();showSetup();};
+function setPlaying(on){
+  $('setup').hidden=on;$('chip').hidden=!on;$('stage').classList.toggle('playing',on);
+  $('tee').textContent=on?'Quit hole':'Tee off';$('tee').classList.toggle('on',on);
+  $('reset').disabled=on;$('file').disabled=on;$('file').parentElement.classList.toggle('disabled',on);
+}
+function startHole(){
+  if(!setup.players.every(p=>validBest(p.best))){$('warn').textContent='Give every player a best set from 1 to 500.';$('warn').hidden=false;return;}
+  $('warn').hidden=true;$('card').hidden=true;
+  hole=createHole(setup.par,setup.players.map((p,i)=>({name:p.name.trim()||'Player '+(i+1),best:p.best})));
+  setPlaying(true);newSet();showChip(0);
+  $('stage').scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'start'});
+  startCamera();
+}
+function quitHole(){stop();hole=null;setPlaying(false);newSet();say('Hole stopped');}
+function showChip(t){
+  const p=hole.players[hole.turn],wait=Math.ceil((hole.readyAt-t)/1000),rest=hole.restLeft(t);
+  const stroke='Stroke '+(p.strokes+(hole.inSet?0:1));
+  $('chip').textContent=(hole.players.length>1?p.name+' · ':'')+(t&&wait>0?'up in '+wait+'s':'Par '+hole.par+' · '+stroke+(rest===null?'':' · '+rest+'s'));
+}
+function playFrame(out){
+  const t=performance.now(),turn=hole.turn,p=hole.players[turn];
+  const event=hole.tick(t);
+  if(!event&&out.counted&&hole.rep(t)){
+    if(turn===0)saveRep(p.shots[p.shots.length-1]); // only player 1's sets go in this phone's history
+    celebrate();
+    if(!p.done)speak(String(p.left));
+  }
+  if(hole.over){finishHole();return;}
+  if(event==='turn'||hole.turn!==turn){
+    const n=hole.players[hole.turn];newSet();
+    speak(hole.players.length>1?n.name+', you\'re up. '+n.left+' to go':n.left+' to go');
+  }else if(event==='penalty')speak('Too slow. Penalty stroke');
+  show();showChip(t);
+}
+function finishHole(){
+  const h=hole,many=h.players.length>1;
+  stop();hole=null;setPlaying(false);newSet();
+  const line=(title,text)=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=title;d.append(b,text);return d;};
+  const rows=[...h.players].sort((a,b)=>a.pickedUp-b.pickedUp||a.strokes-b.strokes).map(p=>
+    line((many?p.name+': ':'')+scoreName(p,h.par),p.strokes+(p.strokes===1?' stroke':' strokes')+' on a par '+h.par+'. Sets: '+(p.shots.join(' + ')||'none')+
+      (p.penalties?'. Penalty strokes: '+p.penalties:'')));
+  if(many){
+    const top=(f)=>{const m=Math.max(...h.players.map(f));return [m,h.players.filter(p=>f(p)===m).map(p=>p.name).join(' and ')];};
+    const [far,who]=top(p=>Math.max(0,...p.shots));rows.push(line('Longest drive',who+', '+far+' pushups'));
+    if(h.par===3){const [near,w]=top(p=>(p.shots[0]||0)/p.distance);rows.push(line('Closest to the pin',w+', '+Math.round(near*100)+'% of the way on the first set'));}
+  }
+  $('card').replaceChildren(...rows);$('card').hidden=false;
+  const result=many?'Hole complete':scoreName(h.players[0],h.par);
+  say(result);speak(result);
+  setup.players[0].best=Math.max(setup.players[0].best,bestSaved());keepSetup();showSetup();
+}
+$('tee').onclick=()=>hole?quitHole():startHole();
+showSetup();
 showHistory();
 </script>
 </body>
