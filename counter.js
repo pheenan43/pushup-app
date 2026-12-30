@@ -2,6 +2,8 @@
 const SIDES = [{s:11,e:13,w:15,h:23,k:25},{s:12,e:14,w:16,h:24,k:26}];
 // Elbow angles in degrees: below DOWN is the bottom of a rep, above UP is the top.
 const UP = 138, DOWN = 115, MIN_REP_MS = 350, MIN_VIS = 0.35;
+// A deep rep finishes on a clear push up, even without full lockout on camera.
+const finishAt = low => Math.min(UP, Math.max(125, low+45));
 const GRACE_MS = 1500; // keep the current rep through brief tracking dropouts
 const SMOOTH_MS = 40, SWING = 25;
 
@@ -12,7 +14,7 @@ function angle(a,b,c){
 }
 
 function createCounter(){
-  const fresh=()=>({count:0,phase:'wait',elbow:null,lowest:180,lastRep:-1e9,downFrames:0,side:null,msg:'',note:-1e9,
+  const fresh=()=>({count:0,phase:'wait',elbow:null,lowest:180,top:0,lastRep:-1e9,downFrames:0,side:null,msg:'',note:-1e9,
     lastT:null,goodT:null,lost:false,frames:0,ms:0,drops:0,falling:true,ext:180,swings:[]});
   const st=fresh();
   st.reset=()=>Object.assign(st,fresh());
@@ -61,19 +63,21 @@ function createCounter(){
     st.downFrames=a<DOWN?st.downFrames+1:0;
     let counted=false,msg='';
     if(st.phase==='wait'){
-      if(a>UP){st.phase='up';st.lowest=180;}
+      if(a>UP){st.phase='up';st.lowest=st.top=a;}
       msg=st.phase==='up'?'Ready. Go!':'Straighten your arms to start';
     }else if(st.phase==='up'){
+      if(a>st.top) st.lowest=st.top=a; // still rising
       st.lowest=Math.min(st.lowest,a);
       if(st.downFrames>=2){st.phase='down';msg='Push up';}
       else{
-        if(st.lowest<UP-10&&a>UP){st.lowest=180;st.note=t;}
+        if(st.lowest<UP-10&&a>UP){st.lowest=st.top=a;st.note=t;}
         msg=t-st.note<1500?'Go lower next time':'Lower your chest';
       }
     }else{
       msg='Push all the way up';
-      if(a>UP){
-        st.phase='up';st.lowest=180;
+      st.lowest=Math.min(st.lowest,a);
+      if(a>finishAt(st.lowest)){
+        st.phase='up';st.lowest=st.top=a;
         if(t-st.lastRep>MIN_REP_MS){st.count++;st.lastRep=t;counted=true;msg='Nice rep';}
       }
     }
